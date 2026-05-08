@@ -500,15 +500,15 @@
                 <form class="contact-form reveal" id="contactForm">
                     <div class="form-group">
                         <label data-i18n="form-name">姓名</label>
-                        <input type="text" id="name" data-i18n-placeholder="form-name-ph" placeholder="请输入您的姓名" required>
+                        <input type="text" id="name" name="name" data-i18n-placeholder="form-name-ph" placeholder="请输入您的姓名" required>
                     </div>
                     <div class="form-group">
                         <label data-i18n="form-email">邮箱</label>
-                        <input type="email" id="email" data-i18n-placeholder="form-email-ph" placeholder="请输入您的邮箱地址" required>
+                        <input type="email" id="email" name="email" data-i18n-placeholder="form-email-ph" placeholder="请输入您的邮箱地址" required>
                     </div>
                     <div class="form-group">
                         <label data-i18n="form-message">留言</label>
-                        <textarea id="message" data-i18n-placeholder="form-msg-ph" placeholder="请输入您的项目需求或咨询内容" required></textarea>
+                        <textarea id="message" name="message" data-i18n-placeholder="form-msg-ph" placeholder="请输入您的项目需求或咨询内容" required></textarea>
                     </div>
                     <button type="submit" class="btn btn-primary contact-btn" data-i18n="form-submit">提交询价</button>
                 </form>
@@ -660,6 +660,8 @@
         'form-msg-ph':           ['请输入您的项目需求或咨询内容','Describe your project or inquiry','プロジェクト要件やご相談内容をご記入ください','Beschreiben Sie Ihr Projekt oder Ihre Anfrage'],
         'form-submit':           ['提交询价','Submit Inquiry','見積もりを送信','Anfrage senden'],
         'form-success':          ['提交成功！我们将尽快与您联系。','Submitted! We will contact you shortly.','送信完了！追ってご連絡いたします。','Gesendet! Wir melden uns in Kürze.'],
+        'form-error':            ['发送失败，请稍后重试。','Failed to send. Please try again.','送信に失敗しました。再試行してください。','Fehler beim Senden. Bitte versuchen Sie es erneut.'],
+        'form-sending':          ['发送中…','Sending…','送信中…','Wird gesendet…'],
         'contact-address':       ['广东省东莞市桥头镇桥霖路8号7号楼101室','Building 7, Room 101, No.8 Qiaolin Road, Qiaotou Town, Dongguan, Guangdong','広東省東莞市橋頭鎮橋霖路8号7号楼101室','Geb. 7, Raum 101, Qiaolin Str. 8, Qiaotou, Dongguan, Guangdong'],
         'map-label':             ['东莞 · 桥头','Dongguan · Qiaotou','東莞 · 橋頭','Dongguan · Qiaotou'],
         'footer-desc':           ['东莞市营和模具有限公司 — 专业加工销售五金、模具、塑胶制品、压铸制品。','Dongguan Yinghe Mold Co., Ltd. — Specializing in hardware molds, plastic products & die-casting.','東莞営和金型有限公司 — 金型・プラスチック・ダイカスト製品の専門メーカー','Dongguan Yinghe Mold Co., Ltd. — Spezialisiert auf Werkzeuge, Kunststoff- & Druckgussprodukte.'],
@@ -762,17 +764,48 @@
         });
     });
 
-    /* ===== CONTACT FORM ===== */
+    /* ===== CONTACT FORM (Web3Forms) ===== */
     const form = document.getElementById('contactForm');
     const toast = document.getElementById('toast');
-    form.addEventListener('submit', e => {
+    const submitBtn = form.querySelector('button[type="submit"]');
+    let formSubmitting = false;
+
+    form.addEventListener('submit', async e => {
         e.preventDefault();
-        const fi = {zh:0, en:1, ja:2, de:3}[currentLang] || 0;
-        const msg = i18n['form-success'][fi];
-        toast.textContent = msg;
-        toast.classList.add('show');
-        setTimeout(() => toast.classList.remove('show'), 3500);
-        form.reset();
+        if (formSubmitting) return;
+        formSubmitting = true;
+
+        const idx = {zh:0, en:1, ja:2, de:3}[currentLang] || 0;
+        const originalText = submitBtn.textContent;
+        submitBtn.textContent = i18n['form-sending'][idx];
+        submitBtn.style.pointerEvents = 'none';
+        submitBtn.style.opacity = '0.7';
+
+        const formData = new FormData(form);
+        formData.append('access_key', '69542f1a-bf34-4aee-8966-33cfe10c429b');
+
+        try {
+            const res = await fetch('https://api.web3forms.com/submit', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await res.json();
+
+            toast.textContent = data.success ? i18n['form-success'][idx] : i18n['form-error'][idx];
+            toast.style.background = data.success ? '#2E7D32' : '#C62828';
+            toast.classList.add('show');
+            if (data.success) form.reset();
+        } catch (err) {
+            toast.textContent = i18n['form-error'][idx];
+            toast.style.background = '#C62828';
+            toast.classList.add('show');
+        }
+
+        setTimeout(() => toast.classList.remove('show'), 4000);
+        submitBtn.textContent = originalText;
+        submitBtn.style.pointerEvents = '';
+        submitBtn.style.opacity = '';
+        formSubmitting = false;
     });
     </script>
 </body>
